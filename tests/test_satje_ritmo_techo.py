@@ -43,4 +43,4 @@ def test_el_indice_respeta_los_topes_aunque_el_job_traiga_otros(monkeypatch):
         iw.ejecutar_job_indice(1, threading.Event(), threading.Event())
     except Exception:
         pass
-    assert visto["hilos"] == iw.MAX_HILOS == 2
+    assert visto["hilos"] == iw.MAX_HILOS == 4

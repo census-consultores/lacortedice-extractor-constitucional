@@ -24,7 +24,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-MAX_HILOS = 2      # hilos del índice, como máximo
+MAX_HILOS = 4      # hilos del índice, como máximo (2 iba a ~0,3 consultas/s;
+                   # con 4 ~1/s, y el techo de api._MAX_RPS sigue mandando)
 PAUSA_MIN = 1.0    # segundos entre consultas de cada hilo, como mínimo
 
 import psycopg2
