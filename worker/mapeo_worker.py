@@ -185,8 +185,10 @@ def ejecutar_job_mapeo(job_id: int, pause_ev, kill_ev):
     provincias = [str(x).zfill(2) for x in p.get("provincias") or PROVINCIAS]
     años = [str(a) for a in p.get("años") or range(2016, time.localtime().tm_year + 1)]
     claves = p.get("claves") or CLAVES_PENAL
-    hilos = max(1, min(int(p.get("hilos", 6)), 12))
-    pausa = float(p.get("pausa", 0.3))
+    # Mismos topes que el índice (ver indice_worker.MAX_HILOS).
+    from worker.indice_worker import MAX_HILOS, PAUSA_MIN
+    hilos = max(1, min(int(p.get("hilos", MAX_HILOS)), MAX_HILOS))
+    pausa = max(float(p.get("pausa", PAUSA_MIN)), PAUSA_MIN)
 
     detener = threading.Event()
     def _vigilar():

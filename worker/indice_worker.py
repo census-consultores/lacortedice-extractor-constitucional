@@ -24,6 +24,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+MAX_HILOS = 2      # hilos del índice, como máximo
+PAUSA_MIN = 1.0    # segundos entre consultas de cada hilo, como mínimo
+
 import psycopg2
 import psycopg2.extras
 
@@ -178,8 +181,11 @@ def ejecutar_job_indice(job_id: int, pause_ev, kill_ev):
     p = json.loads(job.get("parametros") or "{}")
     prefijos   = [str(x).zfill(5) for x in p.get("prefijos", [])]
     años       = [str(x) for x in p.get("años", [])]
-    hilos      = max(1, min(int(p.get("hilos", 8)), 16))
-    pausa      = float(p.get("pausa", 0.3))
+    # Topes fijos, aunque el job traiga otros parámetros guardados: el índice
+    # 3321 (10 hilos, 0,3 s) ayudó a quemar las IP del grupo el 25-11, y al
+    # reanudarlo volvería con lo guardado. El ritmo total lo fija api._MAX_RPS.
+    hilos      = max(1, min(int(p.get("hilos", MAX_HILOS)), MAX_HILOS))
+    pausa      = max(float(p.get("pausa", PAUSA_MIN)), PAUSA_MIN)
     max_vacias = int(p.get("max_vacias", MAX_VACIAS_DEFAULT))
     pares = [(pf, a) for pf in prefijos for a in años]
 

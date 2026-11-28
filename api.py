@@ -40,12 +40,14 @@ def configurar_proxy(url: str, insecure: bool = False) -> None:
 # consultas/s y la IP de Render quedó bloqueada (16-22 oct).
 #
 #
-# La pool de Bright Data (9 IP) es compartida por los cuatro workers. El
-# bloqueo de oct fue por IP (~14/s desde una sola). Techo de civil: 3 por IP,
-# 27/s. El ritmo real lo fijan los jobs a la vez (MAX_CONCURRENT_JOBS): con la
-# latencia de ~2 s por consulta, cada job hace ~0,5/s.
+# La pool de Bright Data es compartida por todos los workers y los monitores,
+# y Bright Data reparte cada consulta entre todas sus IP. El techo era 27/s
+# ("3 por IP"), pero el 25-11 el índice de causas antiguas (10 hilos, 0,3 s) se sumó a los demás procesos y SATJE
+# bloqueó las IP ~9 h. Ahora 2/s, igual que laboral y en el orden de
+# tributaria (~1-2/s medido en su revisión nocturna). Más jobs o hilos solo
+# hacen cola, no más consultas.
 # Se cambia aquí, en el código, no por variable de entorno.
-_MAX_RPS      = 27.0   # consultas por segundo de este worker (3 por IP)
+_MAX_RPS      = 2.0    # consultas por segundo de este worker
 # Freno de emergencia: mira el ÚLTIMO MINUTO, no fallos seguidos. Con ~20
 # consultas en paralelo, 5 fallos seguidos se juntan en un tropiezo de 2 s de
 # SATJE: el 26-oct 04:28 frenó civil 17 min mientras tributaria, por las mismas

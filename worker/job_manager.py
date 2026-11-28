@@ -2049,8 +2049,8 @@ def _asegurar_indice(cfg: dict, excluir: list) -> list:
                     dry_run=False, modelo="-", iniciado_por="cola-automatica",
                     workers="indice", categoria="indice", arrancar=False,
                     parametros=_json.dumps({"prefijos": prefijos, "años": años,
-                                            "hilos": int(cfg.get("hilos_indice", 8)),
-                                            "pausa": 0.3, "max_vacias": 30}))
+                                            "hilos": min(int(cfg.get("hilos_indice", 2)), 2),
+                                            "pausa": 1.0, "max_vacias": 30}))
     return [job["id"]]
 
 
