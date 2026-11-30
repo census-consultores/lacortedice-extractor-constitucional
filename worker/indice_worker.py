@@ -64,6 +64,7 @@ MAX_VACIAS_DEFAULT = 30
 MIN_ANTES_DE_CORTAR = 50   # no cortar por vacías antes del secuencial 50
 REINTENTOS_CORTE = 10      # fallos seguidos de SATJE antes de dejar el par pendiente
 ESPERA_CORTE_S = 60        # espera entre esos reintentos (~10 min en total)
+LATIDO_CADA_S = 60         # cada cuánto, como mucho, el índice avisa que sigue vivo
 
 
 def init_tablas():
@@ -131,8 +132,11 @@ def _guardar(prefijo: str, anio: str, hallados: list, ultimo: int, terminado: bo
 
 
 def barrer_par(prefijo: str, anio: str, pausa: float, max_vacias: int,
-               detener: threading.Event) -> tuple[int, int]:
-    """Barre un (prefijo, año) desde donde quedó. Devuelve (consultados, hallados)."""
+               detener: threading.Event, al_avanzar=None) -> tuple[int, int]:
+    """Barre un (prefijo, año) desde donde quedó. Devuelve (consultados, hallados).
+
+    `al_avanzar()` se llama cada vez que se guarda avance (cada 50 hallados o
+    200 consultas), para que el job marque que sigue vivo a mitad de un par."""
     prog = _progreso(prefijo, anio)
     if prog["terminado"]:
         return 0, 0
@@ -167,6 +171,8 @@ def barrer_par(prefijo: str, anio: str, pausa: float, max_vacias: int,
             _guardar(prefijo, anio, lote, n, terminado)
             total_hallados += len(lote)
             lote = []
+            if al_avanzar:
+                al_avanzar()
         if terminado:
             return consultados, total_hallados
         n += 1
@@ -203,10 +209,26 @@ def ejecutar_job_indice(job_id: int, pause_ev, kill_ev):
     hechos = {"pares": 0, "consultados": 0, "hallados": 0}
     lock = threading.Lock()
 
+    # El latido solo se movía al cerrar un par entero. Un par grande con 4
+    # hilos llegó a 83 min sin latido (30-nov) y el vigilante mata a los 90,
+    # aunque el índice seguía consultando. Ahora late cada vez que guarda
+    # avance dentro del par, como mucho una vez por minuto. Si de verdad se
+    # cuelga (no responde ninguna consulta), no guarda avance, no late y el
+    # vigilante lo mata igual que antes.
+    ultimo_latido = [0.0]
+
+    def _latir():
+        with lock:
+            ahora = time.monotonic()
+            if ahora - ultimo_latido[0] < LATIDO_CADA_S:
+                return
+            ultimo_latido[0] = ahora
+            jm._actualizar(job_id, checkpoint=hechos["pares"])
+
     def _uno(par):
         if detener.is_set():
             return
-        c, h = barrer_par(par[0], par[1], pausa, max_vacias, detener)
+        c, h = barrer_par(par[0], par[1], pausa, max_vacias, detener, _latir)
         with lock:
             hechos["pares"] += 1
             hechos["consultados"] += c

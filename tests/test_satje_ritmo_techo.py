@@ -28,7 +28,7 @@ def test_el_indice_respeta_los_topes_aunque_el_job_traiga_otros(monkeypatch):
         def map(self, f, it):
             return []
 
-    def falso_barrer(pf, a, pausa, max_vacias, detener):
+    def falso_barrer(pf, a, pausa, max_vacias, detener, al_avanzar=None):
         visto["pausa"] = pausa
         return 0, 0
 
